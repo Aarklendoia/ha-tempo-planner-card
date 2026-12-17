@@ -94,24 +94,44 @@ export class EnergyCard extends LitElement {
   static getStubConfig() { return { grid_options: { columns: "full" } }; }
 
   static getConfigForm() {
+    const t = (k: string) => translate(language((document.querySelector("home-assistant") as any)?.hass), `cfg_${k}` as Key);
+    // Les sous-champs portent le même nom dans plusieurs groupes (battery, car…) : label donne leur libellé.
+    const sensor = (name: string, label: string, domain = "sensor") => ({ name, label, selector: { entity: { domain } } });
+    const image = (name: string) => ({ name, label: `image_${name}`, selector: { text: {} } });
     return {
       schema: [
         { name: "name", selector: { text: {} } },
         { name: "consumers", selector: { number: { min: 0, max: 8, mode: "box" } } },
         {
-          name: "car", type: "expandable", title: "Car", schema: [
-            { name: "battery", selector: { entity: { domain: "sensor" } } },
-            { name: "range", selector: { entity: { domain: "sensor" } } },
-            { name: "plugged", selector: { entity: { domain: "binary_sensor" } } },
-            { name: "power", selector: { entity: { domain: "sensor" } } },
+          name: "layout", selector: {
+            select: { mode: "dropdown", options: ["auto", "horizontal", "vertical"].map((v) => ({ value: v, label: t(`layout_${v}`) })) },
+          },
+        },
+        {
+          name: "car", type: "expandable", title: t("car"), schema: [
+            { name: "name", label: "car_name", selector: { text: {} } },
+            sensor("battery", "car_battery"),
+            sensor("range", "car_range"),
+            sensor("plugged", "car_plugged", "binary_sensor"),
+            sensor("power", "car_power"),
           ],
         },
+        {
+          name: "solar", type: "expandable", title: t("solar"), schema: [
+            { name: "peak", label: "solar_peak", selector: { number: { min: 0, max: 100000, step: 10, mode: "box", unit_of_measurement: "W" } } },
+          ],
+        },
+        {
+          name: "carbon", type: "expandable", title: t("carbon"), schema: [
+            sensor("fossil", "carbon_fossil"),
+            sensor("intensity", "carbon_intensity"),
+          ],
+        },
+        {
+          name: "images", type: "expandable", title: t("images"), schema: ["solar", "grid", "home", "battery", "car"].map(image),
+        },
       ],
-      computeLabel: (s: { name: string }) => {
-        const lang = language((document.querySelector("home-assistant") as any)?.hass);
-        const key = (["battery", "range", "plugged", "power"].includes(s.name) ? `cfg_car_${s.name}` : `cfg_${s.name}`) as Key;
-        return translate(lang, key);
-      },
+      computeLabel: (s: { name: string; label?: string }) => t(s.label ?? s.name),
     };
   }
 
