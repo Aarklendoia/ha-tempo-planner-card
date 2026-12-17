@@ -67,7 +67,7 @@ const FLUID = {
 /** A charge's colour: red when low, amber when middling, green otherwise. */
 const level = (v?: number) => (v === undefined ? "var(--secondary-text-color)" : v < 15 ? "#c0392b" : v < 40 ? "#e8a33d" : "#2e9e6b");
 
-@customElement("lifelike-energy-card")
+@customElement("tempo-planner-card")
 export class EnergyCard extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config?: EnergyCardConfig;
@@ -116,7 +116,7 @@ export class EnergyCard extends LitElement {
   }
 
   setConfig(config: EnergyCardConfig) {
-    this.config = config ?? { type: "custom:lifelike-energy-card" };
+    this.config = config ?? { type: "custom:tempo-planner-card" };
   }
 
   getCardSize() { return 12; }
@@ -1027,4 +1027,4 @@ export class EnergyCard extends LitElement {
   `];
 }
 
-registerCard("lifelike-energy-card", "Energy (Tempo Planner)", "The house's energy: live flows, devices, and tonight's Tempo plan.");
+registerCard("tempo-planner-card", "Energy (Tempo Planner)", "The house's energy: live flows, devices, and tonight's Tempo plan.");
