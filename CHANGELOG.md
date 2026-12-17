@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v1.0.0...v2.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* dashboards need type: custom:tempo-planner-card.
+
+### Code Refactoring
+
+* drop the lifelike prefix ([#3](https://github.com/Aarklendoia/ha-tempo-planner-card/issues/3)) ([daaf4f0](https://github.com/Aarklendoia/ha-tempo-planner-card/commit/daaf4f071931619e4dba5fd70f712c6a2d655b47)), refs [#2](https://github.com/Aarklendoia/ha-tempo-planner-card/issues/2)
+
 ## [1.0.0](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v0.16.1...v1.0.0) (2026-12-17)
 
 
