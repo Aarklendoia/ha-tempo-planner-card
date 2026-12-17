@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v2.0.0...v2.1.0) (2026-12-17)
+
+
+### Features
+
+* set layout, solar peak, carbon sensors, pictures and car name in the visual editor ([#5](https://github.com/Aarklendoia/ha-tempo-planner-card/issues/5)) ([5dbb6a7](https://github.com/Aarklendoia/ha-tempo-planner-card/commit/5dbb6a7e7e8a0d80289b6af0e8806bd86f1ed6a9))
+
 ## [2.0.0](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v1.0.0...v2.0.0) (2026-12-17)
 
 
