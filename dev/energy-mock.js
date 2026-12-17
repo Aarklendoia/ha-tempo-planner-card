@@ -140,7 +140,7 @@ const hass = {
     card.hass = { ...hass, states: { ...states } };
   },
 };
-const card = (window.card = document.createElement("lifelike-energy-card"));
-card.setConfig({ type: "custom:lifelike-energy-card", solar: { peak: 4800 }, car: { name: "Hatchback", battery: "sensor.car_battery", range: "sensor.car_range", plugged: "binary_sensor.car_plug", power: "sensor.charger_power" } });
+const card = (window.card = document.createElement("tempo-planner-card"));
+card.setConfig({ type: "custom:tempo-planner-card", solar: { peak: 4800 }, car: { name: "Hatchback", battery: "sensor.car_battery", range: "sensor.car_range", plugged: "binary_sensor.car_plug", power: "sensor.charger_power" } });
 card.hass = hass;
 document.body.append(card);

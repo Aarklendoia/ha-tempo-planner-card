@@ -25,7 +25,7 @@ and, with [Tempo Planner](https://github.com/Aarklendoia/ha-tempo-planner), the 
 ## Configuration
 
 ```yaml
-type: custom:lifelike-energy-card
+type: custom:tempo-planner-card
 consumers: 4          # biggest consumers drawn (default 4)
 layout: auto          # auto (default), horizontal or vertical
 solar:                # optional: the array's peak power, in watts
@@ -67,4 +67,4 @@ npm run typecheck && npm test && npm run build
 `dev/energy.html` is a test bench that runs without Home Assistant (`python3 -m http.server`, then `/dev/energy.html`),
 with a made-up house (`?night`, `?red`, `?dark`, `?lang=fr`, `?user`). The screenshots above come from it.
 
-This card started in [ha-lifelike-cards](https://github.com/Aarklendoia/ha-lifelike-cards), now [ha-roborock-card](https://github.com/Aarklendoia/ha-roborock-card); its history came along.
+This card started in [ha-roborock-card](https://github.com/Aarklendoia/ha-roborock-card), which held three cards; its history came along.
