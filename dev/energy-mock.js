@@ -2,7 +2,7 @@
 // planned night: the battery charges from the grid), user (not an admin), red (a red day, load shedding at work),
 // gas (a gas meter too), nowater (no water meters).
 import * as mdi from "../node_modules/@mdi/js/mdi.js";
-import "../dist/ha-lifelike-cards.js";
+import "../dist/ha-tempo-planner-card.js";
 const q = new URLSearchParams(location.search);
 document.documentElement.classList.toggle("dark", q.has("dark"));
 customElements.define("ha-icon", class extends HTMLElement {

@@ -1,94 +1,7 @@
-# Lifelike Cards
+# Tempo Planner Card
 
-Home Assistant dashboard cards that look like your actual devices: their real picture, and everything they can do.
-Cards: **Roborock** (designed around a Qrevo Curv 2 Flow) and **Energy** (the house's energy, with Tempo Planner).
-
-## Roborock card
-
-<p align="center">
-  <img src="docs/screenshot-light.png" alt="Roborock card, light theme, 2D map" width="420">
-  <img src="docs/screenshot-dark.png" alt="Roborock card, dark theme, 3D map while cleaning" width="420">
-</p>
-
-- **2D and 3D map**, rebuilt from the integration's image: rooms, walls, furniture, rugs, dock, path.
-- **Rooms** in the order you pick them, **zones** you draw (up to five), **go to a point**, one to three passes.
-- **Several floors**: look at one floor without switching the robot's.
-- **Live robot** while cleaning, with the current room highlighted.
-- **Programs** you create, edit and delete from the card: rooms in order, floor, passes, mode, suction, water flow, route.
-- **Robot maps** managed from the card, without the Roborock app: rename, back up, restore, delete, map a new floor.
-- Settings, including do-not-disturb hours, dock (tanks, washing, drying, emptying), app routines, maintenance.
-
-The card is available in English and French, and follows your Home Assistant language.
-
-### Requirements
-
-- the official **Roborock** integration;
-- [**Roborock Custom Map**](https://github.com/Lash-L/RoborockCustomMap), which provides the map calibration.
-
-### Installation
-
-Add `https://github.com/Aarklendoia/ha-lifelike-cards` as a custom repository (type *Dashboard*), install **Lifelike Cards**, then reload the page.
-
-### Configuration
-
-Entities are found from the robot alone, whatever their names and your Home Assistant language.
-
-```yaml
-type: custom:lifelike-roborock-card
-entity: vacuum.my_robot
-image: /local/lifelike-cards/my-robot.webp
-default_view: 3d
-grid_options:
-  columns: full
-```
-
-| Option | Default | Purpose |
-|---|---|---|
-| `entity` | required | The robot |
-| `name` | entity name | Displayed name |
-| `image` | none | Cut-out picture of the device |
-| `default_view` | `2d` | `2d` or `3d`, until the view is switched on the card: the last choice is then kept on each device, for every floor |
-| `map_height` | fits the screen | Map height, in pixels |
-| `position_interval` | `5` | Seconds between two position requests while cleaning; `0` to never ask |
-| `clean_script` | none | Script called to clean another floor. Unlike the card, it carries on once the page is closed |
-| `clean_script_variables` | `floor`, `rooms` | Names of the script variables that receive the floor name and the list of room numbers |
-| `programs` | all | App routine buttons to show, in this order (the card's own programs are always shown) |
-| `room_icons` | from the name | Icon by room name |
-| `entities` | detected | Forces an entity: see the roles in `src/roborock/entities.ts` |
-
-Manufacturer pictures are copyrighted, so none are included here. Put your own in `/config/www/`.
-
-### Programs
-
-Routines made in the Roborock app can only be run from Home Assistant: the integration cannot create or change them.
-The card has its own programs instead. **New program** opens an editor: pick the rooms on the map in cleaning order
-(on the floor shown), name the program, and set what it changes; *Unchanged* keeps the robot's current setting.
-
-Each program is saved as a Home Assistant script, `script.lifelike_<robot>_<name>`, so automations, voice assistants
-and other dashboards can run it too. It switches the robot's map when needed, applies the settings, then cleans the
-rooms. Edit or delete it from the card (the pencil next to it), not in the script editor: the card rebuilds the script
-from the `lifelike` variable on every save.
-
-- Creating, editing and deleting programs takes an administrator account; anyone can run them.
-- Like Home Assistant's script editor, saving rewrites `scripts.yaml` and drops its comments.
-- The robot does not move between floors by itself: before running a program for another floor, the card asks you to carry it there.
-
-### Robot maps
-
-The Roborock integration can only load a saved map. **Robot maps**, at the bottom of the card, sends the robot the
-commands the Roborock app uses, so a home served by a local server (or without the app) can still manage its maps:
-
-- **Rename**, **Back up** and **Restore the backup** act on the loaded map. The robot keeps one backup per map.
-- **Delete** removes a map with its rooms, zones and walls. It cannot be undone.
-- **Map a new floor** sends the robot out from its dock to map the floor it is on, without cleaning. When it is back,
-  **Save the new map** keeps it. A robot holds a limited number of maps (four on the robots recorded so far): delete one first if needed.
-
-After each change the card reloads the Roborock and Roborock Custom Map integrations, so that Home Assistant picks up
-the new list. Both name a map's image after the map: a renamed map gets new image entities, and the card removes the
-old ones, as well as those of a deleted map. It takes an administrator account. The commands come from [LocalRock](https://github.com/DonSidro/LocalRock),
-which recorded them from the Roborock app.
-
-## Energy card
+A Home Assistant energy card: live flows between solar, grid, battery, home and the biggest devices, with today's totals,
+and, with [Tempo Planner](https://github.com/Aarklendoia/ha-tempo-planner), the day's Tempo colours and tonight's plan.
 
 <p align="center">
   <img src="docs/energy-light.png" alt="Energy card, light theme, a sunny afternoon" width="420">
@@ -109,7 +22,7 @@ which recorded them from the Roborock app.
 - **Tap a device** for its details in the side panel: battery packs (charge, health, cycles, temperature), the device's settings (numbers, switches, selects), the solar forecast by hour, today's grid energy bought and sold, what the battery stored and gave back today, a water or gas source's volume and price, every consumer of the house.
 - With [**Tempo Planner**](https://github.com/Aarklendoia/ha-tempo-planner): today's and tomorrow's Tempo colours, **tonight's plan** (battery, car, dishwasher) with its live progress against the plan, and **load shedding**.
 
-### Configuration
+## Configuration
 
 ```yaml
 type: custom:lifelike-energy-card
@@ -127,10 +40,22 @@ carbon:               # optional: found from Electricity Maps when left out
   fossil: sensor.grid_fossil_fuel_percentage
   intensity: sensor.grid_co2_intensity
 images:               # optional pictures, shown faintly inside the circles
-  battery: /local/lifelike-cards/battery.webp
+  battery: /local/ha-tempo-planner-card/battery.webp
 ```
 
 `images` takes `solar`, `grid`, `home`, `battery` and `car`.
+
+The card is available in English and French, and follows your Home Assistant language.
+
+## Requirements
+
+- the **Energy dashboard** set up: the card reads its grid, solar, battery, water, gas and devices;
+- optional: [**Tempo Planner**](https://github.com/Aarklendoia/ha-tempo-planner) for the Tempo colours, tonight's plan and load shedding;
+- optional: the **Electricity Maps** integration for the grid's carbon.
+
+## Installation
+
+Add `https://github.com/Aarklendoia/ha-tempo-planner-card` as a custom repository (type *Dashboard*), install **Tempo Planner Card**, then reload the page.
 
 ## Development
 
@@ -139,7 +64,7 @@ npm ci
 npm run typecheck && npm test && npm run build
 ```
 
-`dev/index.html` is a test bench that runs without Home Assistant (`python3 -m http.server`, then `/dev/`).
-It reads real maps from `dev/local/`, a folder ignored by git, or else the made-up home of `dev/demo/` (add `?demo` to force it;
-`node dev/demo/generate.mjs` redraws it). The screenshots above come from that made-up home.
-`dev/energy.html` does the same for the energy card, with a made-up house (`?night`, `?red`, `?dark`, `?lang=fr`, `?user`).
+`dev/energy.html` is a test bench that runs without Home Assistant (`python3 -m http.server`, then `/dev/energy.html`),
+with a made-up house (`?night`, `?red`, `?dark`, `?lang=fr`, `?user`). The screenshots above come from it.
+
+This card started in [ha-lifelike-cards](https://github.com/Aarklendoia/ha-lifelike-cards), now [ha-roborock-card](https://github.com/Aarklendoia/ha-roborock-card); its history came along.

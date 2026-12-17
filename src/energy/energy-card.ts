@@ -14,7 +14,7 @@ export interface EnergyCardConfig {
   consumers?: number;
   /** The car: its battery, range, plug and charger power. Read from Tempo Planner when left out. */
   car?: { name?: string; battery?: string; range?: string; plugged?: string; power?: string };
-  /** Pictures that replace the drawings, e.g. /local/lifelike-cards/battery.webp. */
+  /** Pictures that replace the drawings, e.g. /local/ha-tempo-planner-card/battery.webp. */
   images?: { solar?: string; grid?: string; home?: string; battery?: string; car?: string };
   /** The grid's fossil share (%) and carbon intensity. Read from Electricity Maps when left out. */
   carbon?: { fossil?: string; intensity?: string };
@@ -1027,4 +1027,4 @@ export class EnergyCard extends LitElement {
   `];
 }
 
-registerCard("lifelike-energy-card", "Energy (Lifelike)", "The house's energy: live flows, devices, and tonight's Tempo plan.");
+registerCard("lifelike-energy-card", "Energy (Tempo Planner)", "The house's energy: live flows, devices, and tonight's Tempo plan.");
