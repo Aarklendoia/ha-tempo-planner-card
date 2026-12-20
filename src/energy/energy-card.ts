@@ -729,7 +729,7 @@ export class EnergyCard extends LitElement {
     const range = num(this.hass!.states[car.range ?? ""]);
     const plug = this.hass!.states[car.plugged ?? ""];
     const charging = w !== undefined && w > 100;
-    const sub = [range !== undefined ? this.t("range", { km: Math.round(range) }) : "", charging ? this.power(w) : plug ? this.t(plug.state === "on" ? "plugged" : "unplugged") : ""].filter(Boolean).join(" · ");
+    const sub = [range !== undefined ? this.t("range", { km: Math.round(range) }) : "", charging ? this.power(w) : known(plug) ? this.t(plug.state === "on" ? "plugged" : "unplugged") : ""].filter(Boolean).join(" · ");
     const tx = left ? cx - 32 : cx + 32, anchor = left ? "end" : "start";
     return this.node("car", name, cx, y, 24, svg`
       <circle cx=${cx} cy=${y} r="24" class="disc"></circle>
