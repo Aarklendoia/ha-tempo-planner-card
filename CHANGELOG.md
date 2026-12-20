@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.2](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v2.1.1...v2.1.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* do not call the car unplugged when its plug is unknown ([#9](https://github.com/Aarklendoia/ha-tempo-planner-card/issues/9)) ([ea0d712](https://github.com/Aarklendoia/ha-tempo-planner-card/commit/ea0d712b062d6b716d71715fe0442d152df94a52))
+
 ## [2.1.1](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v2.1.0...v2.1.1) (2026-12-20)
 
 
