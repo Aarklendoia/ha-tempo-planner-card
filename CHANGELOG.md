@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v2.1.0...v2.1.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* read every grid source, show the running tariff's price, no negative powers ([#7](https://github.com/Aarklendoia/ha-tempo-planner-card/issues/7)) ([be74baf](https://github.com/Aarklendoia/ha-tempo-planner-card/commit/be74baf86ac2ff355733d736ca2ce1d059208102))
+
 ## [2.1.0](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v2.0.0...v2.1.0) (2026-12-17)
 
 
