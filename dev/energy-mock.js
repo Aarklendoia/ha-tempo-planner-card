@@ -1,6 +1,7 @@
 // Test bench of the energy card, with a made-up house. URL options: dark, lang=fr, night (in the middle of a
 // planned night: the battery charges from the grid, the idle inverter and charger read below zero), user (not an admin), red (a red day, load shedding at work),
-// gas (a gas meter too), nowater (no water meters), tariffs (a grid source for the export, then one per Tempo tariff).
+// gas (a gas meter too), nowater (no water meters), tariffs (a grid source for the export, then one per Tempo tariff),
+// nocar (the car's service is down: its sensors are unavailable).
 import * as mdi from "../node_modules/@mdi/js/mdi.js";
 import "../dist/ha-tempo-planner-card.js";
 const q = new URLSearchParams(location.search);
@@ -90,6 +91,7 @@ tariffs.forEach((n, i) => {
   states[`sensor.${n}`].last_changed = iso(now - (n === "white_peak" ? 5000 : H));
   add(`sensor.${n}_price`, [0.1356, 0.1654, 0.1536, 0.1921, 0.1615, 0.7295][i], { unit_of_measurement: "EUR/kWh" });
 });
+if (q.has("nocar")) for (const id of ["sensor.car_battery", "sensor.car_range", "binary_sensor.car_plug"]) states[id] = { ...states[id], state: "unavailable" };
 const prefs = {
   energy_sources: [
     { type: "solar", stat_energy_from: "sensor.solar_energy", stat_rate: "sensor.solar_power", config_entry_solar_forecast: ["fc"] },
