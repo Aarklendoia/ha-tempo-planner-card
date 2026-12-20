@@ -228,26 +228,37 @@ export class EnergyCard extends LitElement {
     } catch { return undefined; }
   }
 
+  /** The statistic of what a grid source's energy cost: its own, or the one Home Assistant makes from its price. */
+  private costId(g: Source) {
+    const made = `${g.stat_energy_from}_cost`;
+    return g.stat_cost || (g.stat_energy_from && this.hass?.states[made] ? made : undefined);
+  }
+
   private async loadToday() {
     if (!this.prefs) return;
     const kwh = { energy: "kWh" };
     const solar = await Promise.all(this.sources("solar").map((s) => this.change(s.stat_energy_from, kwh)));
-    const grid = this.sources("grid")[0];
-    const costId = grid?.stat_cost || (grid?.stat_energy_from && this.hass?.states[`${grid.stat_energy_from}_cost`] ? `${grid.stat_energy_from}_cost` : undefined);
-    const to = grid?.stat_energy_to;
-    const earnId = grid?.stat_compensation || (to && this.hass?.states[`${to}_compensation`] ? `${to}_compensation` : undefined);
+    // One source per tariff index (Tempo has six), and sometimes one for the export alone: all of them count.
+    const grids = this.sources("grid");
+    const bought = grids.map((g) => g.stat_energy_from).filter((id): id is string => !!id);
     const bats = this.sources("battery");
-    const total = async (ids: (string | undefined)[]) => {
-      const v = (await Promise.all(ids.map((id) => this.change(id, kwh)))).filter((x): x is number => x !== undefined);
+    const add = async (values: Promise<number | undefined>[]) => {
+      const v = (await Promise.all(values)).filter((x): x is number => x !== undefined);
       return v.length ? v.reduce((a, b) => a + b, 0) : undefined;
     };
-    const [imported, cost, exported, earnedStat, charged, discharged, fossil] = await Promise.all([
-      this.change(grid?.stat_energy_from, kwh), this.change(costId), this.change(to, kwh), this.change(earnId),
-      total(bats.map((b) => b.stat_energy_to)), total(bats.map((b) => b.stat_energy_from)), this.fossilToday(grid?.stat_energy_from),
+    const total = (ids: (string | null | undefined)[]) => add(ids.map((id) => this.change(id, kwh)));
+    // A source's earnings from their statistic, or from a fixed export price.
+    const earnings = async (g: Source) => {
+      const to = g.stat_energy_to, fixed = g.number_energy_price_export;
+      const stat = await this.change(g.stat_compensation || (to && this.hass?.states[`${to}_compensation`] ? `${to}_compensation` : undefined));
+      if (stat !== undefined || typeof fixed !== "number") return stat;
+      const sold = await this.change(to, kwh);
+      return sold === undefined ? undefined : sold * fixed;
+    };
+    const [imported, cost, exported, earned, charged, discharged, fossil] = await Promise.all([
+      total(bought), add(grids.map((g) => this.change(this.costId(g)))), total(grids.map((g) => g.stat_energy_to)), add(grids.map(earnings)),
+      total(bats.map((b) => b.stat_energy_to)), total(bats.map((b) => b.stat_energy_from)), this.fossilToday(bought),
     ]);
-    // Earnings from their statistic, or from a fixed export price.
-    const fixed = grid?.number_energy_price_export;
-    const earned = earnedStat ?? (exported !== undefined && typeof fixed === "number" ? exported * fixed : undefined);
     const s = solar.filter((x): x is number => x !== undefined);
     this.today = { solar: s.length ? s.reduce((a, b) => a + b, 0) : undefined, grid: imported, cost, exported, earned, charged, discharged, fossil };
     await this.loadFluids();
@@ -261,13 +272,13 @@ export class EnergyCard extends LitElement {
   }
 
   /** Today's fossil energy taken from the grid, as Home Assistant's Energy dashboard counts it. */
-  private async fossilToday(id?: string) {
+  private async fossilToday(ids: string[]) {
     const co2 = this.carbon().fossil;
-    if (!id || !co2 || !this.hass?.callWS) return undefined;
+    if (!ids.length || !co2 || !this.hass?.callWS) return undefined;
     const start = new Date();
     start.setHours(0, 0, 0, 0);
     try {
-      const r = await this.hass.callWS<Record<string, number>>({ type: "energy/fossil_energy_consumption", start_time: start.toISOString(), end_time: new Date().toISOString(), energy_statistic_ids: [id], co2_statistic_id: co2, period: "day" });
+      const r = await this.hass.callWS<Record<string, number>>({ type: "energy/fossil_energy_consumption", start_time: start.toISOString(), end_time: new Date().toISOString(), energy_statistic_ids: ids, co2_statistic_id: co2, period: "day" });
       const v = Object.values(r ?? {});
       return v.length ? v.reduce((a, b) => a + b, 0) : undefined;
     } catch { return undefined; }
@@ -423,9 +434,8 @@ export class EnergyCard extends LitElement {
   }
 
   private money(v: number) {
-    const grid = this.sources("grid")[0];
-    const id = grid?.stat_cost || `${grid?.stat_energy_from}_cost`;
-    const cur = this.hass?.states[id]?.attributes.unit_of_measurement ?? "EUR";
+    const id = this.sources("grid").map((g) => this.costId(g)).find((x) => x && this.hass?.states[x]);
+    const cur = this.hass?.states[id ?? ""]?.attributes.unit_of_measurement ?? "EUR";
     try { return new Intl.NumberFormat(language(this.hass), { style: "currency", currency: cur }).format(v); } catch { return `${v.toFixed(2)} ${cur}`; }
   }
 
@@ -845,10 +855,10 @@ export class EnergyCard extends LitElement {
     } else if (n === "grid") {
       const src = this.sources("grid")[0], w = this.sum("grid");
       const price = src?.entity_energy_price ? s[src.entity_energy_price] : undefined;
-      title = this.t("grid"); main = `${this.power(w === undefined ? undefined : Math.abs(w))} ${w !== undefined && w < -5 ? this.t("exporting") : this.t("importing")}`; info = src?.stat_rate;
+      title = this.t("grid"); main = `${this.power(w === undefined ? undefined : Math.abs(w))} ${w !== undefined && w < -5 ? this.t("exporting") : this.t("importing")}`; info = this.sources("grid").find((g) => g.stat_rate)?.stat_rate;
       body = html`<div class="sums">
         <div><div class="muted small">${this.t("bought")}</div><div class="num">${this.kwh(this.today.grid, 1)} kWh</div>${this.today.cost !== undefined ? html`<div class="muted small">${this.money(this.today.cost)}</div>` : nothing}</div>
-        ${src?.stat_energy_to ? html`<div><div class="muted small">${this.t("sold")}</div><div class="num">${this.kwh(this.today.exported, 1)} kWh</div>${this.today.earned !== undefined ? html`<div class="muted small">${this.money(this.today.earned)}</div>` : nothing}</div>` : nothing}
+        ${this.sources("grid").some((g) => g.stat_energy_to) ? html`<div><div class="muted small">${this.t("sold")}</div><div class="num">${this.kwh(this.today.exported, 1)} kWh</div>${this.today.earned !== undefined ? html`<div class="muted small">${this.money(this.today.earned)}</div>` : nothing}</div>` : nothing}
         ${known(price) ? html`<div><div class="muted small">${this.t("price_now")}</div><div class="num">${currencySymbols(label(this.hass!, price!), this.hass!.locale?.language)}</div></div>` : nothing}
       </div>${this.renderCarbon()}`;
     } else if (n === "battery") {
