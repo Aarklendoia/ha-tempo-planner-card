@@ -1,5 +1,5 @@
 // Test bench of the energy card, with a made-up house. URL options: dark, lang=fr, night (in the middle of a
-// planned night: the battery charges from the grid), user (not an admin), red (a red day, load shedding at work),
+// planned night: the battery charges from the grid, the idle inverter and charger read below zero), user (not an admin), red (a red day, load shedding at work),
 // gas (a gas meter too), nowater (no water meters), tariffs (a grid source for the export, then one per Tempo tariff).
 import * as mdi from "../node_modules/@mdi/js/mdi.js";
 import "../dist/ha-tempo-planner-card.js";
@@ -32,7 +32,7 @@ const add = (id, state, attributes = {}, { device, platform = "demo", key, categ
 };
 dev("inv", "Home battery"); dev("p1", "Battery pack 1", "inv"); dev("p2", "Battery pack 2", "inv"); dev("car", "Hatchback"); dev("tp", "Tempo Planner");
 const W = { unit_of_measurement: "W", device_class: "power" };
-add("sensor.solar_power", night ? 0 : 3240, { ...W, friendly_name: "Solar power" });
+add("sensor.solar_power", night ? -17 : 3240, { ...W, friendly_name: "Solar power" });
 add("sensor.grid_power", night ? 4300 : -310, { ...W, friendly_name: "Grid power" });
 add("sensor.battery_power", night ? -2400 : -650, { ...W, friendly_name: "Battery power" });
 add("sensor.battery_soc", night ? 46 : 62, { unit_of_measurement: "%", device_class: "battery", friendly_name: "Home battery State of charge" }, { device: "inv", hidden: true });
@@ -46,7 +46,7 @@ for (const [p, soc, soh, cyc, t] of [["p1", night ? 47 : 63, 99, 213, 14], ["p2"
 }
 const devs = [["Heat pump", 640], ["Network rack", 78], ["Freezer", 85], ["Oven", night ? 0 : 1150], ["Dishwasher", night ? 380 : 2], ["Washing machine", 0], ["TV", 95]];
 devs.forEach(([n, w], i) => add(`sensor.dev${i}_power`, w, { ...W, friendly_name: `${n} power` }));
-add("sensor.charger_power", night ? 0 : 0, { ...W, friendly_name: "Charger power" });
+add("sensor.charger_power", night ? -11 : 0, { ...W, friendly_name: "Charger power" });
 add("sensor.car_battery", 58, { unit_of_measurement: "%", device_class: "battery", friendly_name: "Hatchback Battery" }, { device: "car" });
 add("sensor.car_range", 290, { unit_of_measurement: "km", device_class: "distance", friendly_name: "Hatchback Range" }, { device: "car" });
 add("binary_sensor.car_plug", night ? "on" : "off", { device_class: "plug", friendly_name: "Hatchback Plug" }, { device: "car" });

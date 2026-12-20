@@ -358,7 +358,10 @@ export class EnergyCard extends LitElement {
 
   private sum(type: string) {
     const v = this.sources(type).map((s) => this.rate(s)).filter((x): x is number => x !== undefined);
-    return v.length ? v.reduce((a, b) => a + b, 0) : undefined;
+    if (!v.length) return undefined;
+    const w = v.reduce((a, b) => a + b, 0);
+    // At night an inverter draws a few watts: the house's use, not a negative production.
+    return type === "solar" ? Math.max(0, w) : w;
   }
 
   private batteryRate() { const b = this.sources("battery")[0]; return b?.stat_rate ?? b?.power_config?.stat_rate; }
@@ -423,10 +426,12 @@ export class EnergyCard extends LitElement {
 
   private time(t: number) { return new Date(t).toLocaleTimeString(language(this.hass), { hour: "2-digit", minute: "2-digit" }); }
 
-  private power(w?: number) {
-    if (w === undefined) return "—";
-    const n = new Intl.NumberFormat(language(this.hass), { maximumFractionDigits: Math.abs(w) >= 1000 ? 2 : 0 });
-    return Math.abs(w) >= 1000 ? `${n.format(w / 1000)} kW` : `${n.format(w)} W`;
+  /** A power to read: never below zero, where only a meter's noise or an idle inverter goes (directions are shown apart). */
+  private power(value?: number) {
+    if (value === undefined) return "—";
+    const w = Math.max(0, value);
+    const n = new Intl.NumberFormat(language(this.hass), { maximumFractionDigits: w >= 1000 ? 2 : 0 });
+    return w >= 1000 ? `${n.format(w / 1000)} kW` : `${n.format(w)} W`;
   }
 
   private kwh(v?: number, digits = 2) {
@@ -498,7 +503,7 @@ export class EnergyCard extends LitElement {
   /** A thin line between two nodes, with dots that travel at the speed of the power, or a faded line when idle. */
   private flow(d: string, length: number, w: number | undefined, color: string, reverse = false, scale = this.scale, min = 5) {
     // An idle line keeps its colour, faded, so the drawing still says what links to what.
-    if (w === undefined || Math.abs(w) < min) return svg`<path d=${d} stroke=${color} class="idle"></path>`;
+    if (w === undefined || w < min) return svg`<path d=${d} stroke=${color} class="idle"></path>`;
     const { dur, r, count } = dotMotion(w, length, scale);
     const way = reverse ? { keyPoints: "1;0", keyTimes: "0;1" } : { keyPoints: "0;1", keyTimes: "0;1" };
     return svg`<path d=${d} stroke=${color} class="line"></path>
