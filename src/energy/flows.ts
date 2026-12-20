@@ -60,6 +60,15 @@ export function forecastBetween(whHours: Record<string, number>, start: number, 
   }, 0);
 }
 
+/**
+ * The meter that is counting now, among one per tariff: the last one that moved. Undefined when another moved less than
+ * `gap` ms before it, since they all seem to move together when Home Assistant restarts.
+ */
+export function runningMeter(meters: { id: string; at: number }[], gap = 60000): string | undefined {
+  const [last, before] = [...meters].sort((a, b) => b.at - a.at);
+  return last && (!before || last.at - before.at >= gap) ? last.id : undefined;
+}
+
 /** A flow line's width, from its power: thin for a trickle, thick past a few kilowatts. */
 /**
  * How the dots move along a flow of `w` watts over a path `length` long: more power, faster and bigger dots.

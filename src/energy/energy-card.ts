@@ -5,7 +5,7 @@ import { known, label, moreInfo, num, registerCard, type HassEntity, type HomeAs
 import { language, translate, type Key } from "./localize";
 import { mdiBatteryOutline, mdiCarElectricOutline, mdiDotsHorizontal, mdiFactory, mdiFire, mdiHomeOutline, mdiLeaf, mdiSolarPowerVariant, mdiTransmissionTower, mdiWater } from "@mdi/js";
 import { deviceIcon, type Kind } from "./icons";
-import { along, currencySymbols, dotMotion, forecastBetween, spans, split, toLitresPerMinute, toWatts, topConsumers, type Split } from "./flows";
+import { along, currencySymbols, dotMotion, forecastBetween, spans, runningMeter, split, toLitresPerMinute, toWatts, topConsumers, type Split } from "./flows";
 
 export interface EnergyCardConfig {
   type: string;
@@ -433,6 +433,15 @@ export class EnergyCard extends LitElement {
     return v === undefined ? "—" : new Intl.NumberFormat(language(this.hass), { maximumFractionDigits: digits }).format(v);
   }
 
+  /** The grid's price now: with one source per tariff, that of the meter that is counting. */
+  private gridPrice() {
+    const s = this.hass!.states, grids = this.sources("grid").filter((g) => g.stat_energy_from);
+    const prices = new Set(grids.map((g) => g.entity_energy_price));
+    const meters = grids.map((g) => s[g.stat_energy_from!]).filter(known).map((e) => ({ id: e.entity_id, at: Date.parse(e.last_changed) }));
+    const id = prices.size > 1 ? runningMeter(meters) : grids[0]?.stat_energy_from;
+    return s[grids.find((g) => g.stat_energy_from === id)?.entity_energy_price ?? ""];
+  }
+
   private money(v: number) {
     const id = this.sources("grid").map((g) => this.costId(g)).find((x) => x && this.hass?.states[x]);
     const cur = this.hass?.states[id ?? ""]?.attributes.unit_of_measurement ?? "EUR";
@@ -456,8 +465,7 @@ export class EnergyCard extends LitElement {
   private renderHeader() {
     const w = this.nightWindow(), now = Date.now();
     const hours = !w ? undefined : now >= w.start && now < w.end ? this.t("offpeak_until", { time: this.time(w.end) }) : now < w.start ? this.t("peak_until", { time: this.time(w.start) }) : undefined;
-    const grid = this.sources("grid")[0];
-    const price = grid?.entity_energy_price ? this.hass!.states[grid.entity_energy_price] : undefined;
+    const price = this.gridPrice();
     const chip = (key: Key, id?: string, withPrice = false) => {
       const e = id ? this.hass!.states[id] : undefined;
       if (!e) return nothing;
@@ -853,8 +861,7 @@ export class EnergyCard extends LitElement {
         <div><div class="muted small">${this.t("forecast_tomorrow")}</div><div class="num">${this.kwh(this.dayForecast(1))} kWh</div></div>
       </div>${this.renderForecast()}`;
     } else if (n === "grid") {
-      const src = this.sources("grid")[0], w = this.sum("grid");
-      const price = src?.entity_energy_price ? s[src.entity_energy_price] : undefined;
+      const w = this.sum("grid"), price = this.gridPrice();
       title = this.t("grid"); main = `${this.power(w === undefined ? undefined : Math.abs(w))} ${w !== undefined && w < -5 ? this.t("exporting") : this.t("importing")}`; info = this.sources("grid").find((g) => g.stat_rate)?.stat_rate;
       body = html`<div class="sums">
         <div><div class="muted small">${this.t("bought")}</div><div class="num">${this.kwh(this.today.grid, 1)} kWh</div>${this.today.cost !== undefined ? html`<div class="muted small">${this.money(this.today.cost)}</div>` : nothing}</div>

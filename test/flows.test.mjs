@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 
 const { outputFiles } = await build({ entryPoints: ["src/energy/flows.ts"], bundle: true, format: "esm", write: false });
-const { toWatts, topConsumers, along, spans, forecastBetween, currencySymbols, dotMotion, split, toLitresPerMinute } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
+const { toWatts, topConsumers, along, spans, forecastBetween, currencySymbols, dotMotion, split, toLitresPerMinute, runningMeter } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
 
 test("powers in watts", () => {
   assert.equal(toWatts(0.474, "kW"), 474);
@@ -104,4 +104,13 @@ test("each consumer gets an icon for its kind of device", async () => {
   assert.equal(deviceIcon("Something"), mdi.mdiPowerPlugOutline);
   assert.equal(deviceIcon("Something", "water"), mdi.mdiFaucet);
   assert.equal(deviceIcon("Something", "gas"), mdi.mdiFire);
+});
+
+test("the meter that is counting, among one per tariff", () => {
+  const restart = 1_000_000;
+  assert.equal(runningMeter([{ id: "hc", at: restart }, { id: "hp", at: restart + 600000 }, { id: "red", at: restart + 20 }]), "hp");
+  // Just after a restart they all moved together: no way to tell.
+  assert.equal(runningMeter([{ id: "hc", at: restart }, { id: "hp", at: restart + 20 }]), undefined);
+  assert.equal(runningMeter([{ id: "only", at: restart }]), "only");
+  assert.equal(runningMeter([]), undefined);
 });
