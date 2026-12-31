@@ -1,11 +1,15 @@
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { baseStyles } from "../core/styles";
-import { known, label, moreInfo, num, registerCard, type HassEntity, type HomeAssistant } from "../core/ha";
+import { known, label, moreInfo, navigate, num, registerCard, type HassEntity, type HomeAssistant } from "../core/ha";
 import { language, translate, type Key } from "./localize";
 import { mdiBatteryOutline, mdiCarElectricOutline, mdiDotsHorizontal, mdiFactory, mdiFire, mdiHomeOutline, mdiLeaf, mdiSolarPowerVariant, mdiTransmissionTower, mdiWater } from "@mdi/js";
 import { deviceIcon, type Kind } from "./icons";
-import { along, currencySymbols, dotMotion, forecastBetween, spans, runningMeter, split, toLitresPerMinute, toWatts, topConsumers, type Split } from "./flows";
+import { along, currencySymbols, dotMotion, drawing, forecastBetween, spans, runningMeter, split, toLitresPerMinute, toWatts, topConsumers, type Split } from "./flows";
+
+/** Tempo Planner's page, and where it reads the way back to this card. */
+const PANEL = "tempo-planner";
+const CARD_PATH = "tempo_planner.card_path";
 
 export interface EnergyCardConfig {
   type: string;
@@ -146,6 +150,8 @@ export class EnergyCard extends LitElement {
     super.connectedCallback();
     this.resize = new ResizeObserver(([e]) => { if (Math.abs(e.contentRect.width - this.width) > 1) this.width = e.contentRect.width; });
     this.resize.observe(this);
+    // Where Tempo Planner's page finds its way back to.
+    if (!location.pathname.startsWith(`/${PANEL}`)) try { localStorage.setItem(CARD_PATH, location.pathname); } catch { /* storage off */ }
     // Today's totals and the night's history every 5 minutes, the solar forecast every half hour.
     this.timers = [
       window.setInterval(() => { void this.loadToday(); void this.loadNight(); }, 5 * MINUTE),
@@ -482,6 +488,7 @@ export class EnergyCard extends LitElement {
       <h2>${this.config!.name ?? this.t("title")}</h2>
       ${hours ? html`<span class="muted">${this.time(now)} · ${hours}</span>` : nothing}
       <span class="grow"></span>
+      ${this.hass!.panels?.[PANEL] ? html`<button class="btn small" @click=${() => navigate(`/${PANEL}`)}><ha-icon icon="mdi:flash-alert"></ha-icon>${this.t("open_planner")}</button>` : nothing}
       ${chip("today", this.tp.today_color, true)}
       ${chip("tomorrow", this.tp.tomorrow_color)}
       ${known(red) && known(white) ? html`<span class="muted small">${this.t("days_left", { red: red!.state, white: white!.state })}</span>` : nothing}
@@ -774,6 +781,17 @@ export class EnergyCard extends LitElement {
     </section>`;
   }
 
+  /** What a shed appliance still draws, from the sensors Tempo Planner gives (none before its 0.50). */
+  private shedDraws(e: HassEntity): string[] {
+    const a = e.attributes, above = a.running_above ?? 50, found: string[] = [];
+    const watts = this.watts(a.power_entity), backup = this.watts(a.backup_entity);
+    const on = drawing(watts, above);
+    if (on === false) found.push(this.t("draws_not"));
+    else if (on) found.push(a.power_shared?.length ? this.t("draws_shared", { power: this.power(watts) }) : this.t("draws", { power: this.power(watts) }));
+    if (drawing(backup, above)) found.push(this.t("draws_backup", { power: this.power(backup) }));
+    return found;
+  }
+
   private renderShedding() {
     const s = this.hass!.states;
     const level = s[this.tp.power_level ?? ""], room = s[this.tp.power_headroom ?? ""];
@@ -788,7 +806,9 @@ export class EnergyCard extends LitElement {
         const e = s[id];
         if (!e) return nothing;
         const name = this.shortName(id).replace(/\s+(délesté|shed)$/i, "");
-        return html`<button class="chip ${e.state === "on" ? "warn" : ""}" @click=${() => moreInfo(this, id)}>${name}${e.state === "on" ? html` · ${this.t("shed_now")}` : nothing}</button>`;
+        // An alert-only appliance is not shed: its sensor is on while it runs.
+        const draws = e.state === "on" && e.attributes.behaviour !== "alert" ? this.shedDraws(e) : [];
+        return html`<button class="chip ${e.state === "on" ? "warn" : ""}" @click=${() => moreInfo(this, id)}><span>${name}${e.state === "on" ? html` · ${this.t("shed_now")}` : nothing}${draws.map((d) => html` · <b>${d}</b>`)}</span></button>`;
       })}</div>
     </section>`;
   }

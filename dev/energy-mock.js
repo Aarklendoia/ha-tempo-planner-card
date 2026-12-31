@@ -83,6 +83,13 @@ tp("sensor.tp_peak", 2.2, "night_peak", { unit_of_measurement: "kW" });
 tp("sensor.tp_level", red ? "soft" : "none", "power_level");
 tp("sensor.tp_headroom", red ? 0.6 : 7.1, "power_headroom", { unit_of_measurement: "kW", power: red ? 7.4 : 0.9, soft_limit: 8, hard_limit: 11 });
 for (const [n, on] of [["Towel rail", red], ["Christmas tree", false], ["Washing machine", false]]) tp(`binary_sensor.tp_shed_${n.length}`, on ? "on" : "off", "shed", { friendly_name: `Tempo Planner ${n} shed` });
+// A heat pump on one meter for the heating and the hot water, whose backup is measured apart.
+if (red) {
+  add("sensor.heat_pump_power", 640, { unit_of_measurement: "W" }); add("sensor.water_backup_power", 1.5, { unit_of_measurement: "kW" });
+  const pump = { behaviour: "reduced", power_entity: "sensor.heat_pump_power", running_above: 50 };
+  tp("binary_sensor.tp_shed_heating", "on", "shed", { ...pump, friendly_name: "Tempo Planner Heating shed", power_shared: ["Hot water"] });
+  tp("binary_sensor.tp_shed_water", "on", "shed", { ...pump, friendly_name: "Tempo Planner Hot water shed", power_shared: ["Heating"], backup_entity: "sensor.water_backup_power" });
+}
 
 // The white peak meter is the one counting; the others have not moved since Home Assistant started.
 const tariffs = q.has("tariffs") ? ["blue_offpeak", "blue_peak", "white_offpeak", "white_peak", "red_offpeak", "red_peak"] : [];
@@ -123,7 +130,7 @@ const wh = {};
 for (const d of [0, 1]) for (let h = 8; h <= 17; h++) wh[iso(day.getTime() + d * 24 * H + h * H)] = Math.round(Math.sin(((h - 7.5) / 10) * Math.PI) * (d ? 900 : 1300));
 const calls = (window.calls = []);
 const hass = {
-  states, entities, devices, themes: { darkMode: q.has("dark") }, locale: { language: q.get("lang") ?? "en" }, user: { is_admin: !q.has("user") },
+  states, entities, devices, panels: { "tempo-planner": {} }, themes: { darkMode: q.has("dark") }, locale: { language: q.get("lang") ?? "en" }, user: { is_admin: !q.has("user") },
   // Like Home Assistant, the formatted state carries the unit.
   formatEntityState: (e, s = e.state) => (e.attributes.unit_of_measurement ? `${s} ${e.attributes.unit_of_measurement}` : s),
   async callWS(msg) {

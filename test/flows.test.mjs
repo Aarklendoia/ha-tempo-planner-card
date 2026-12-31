@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 
 const { outputFiles } = await build({ entryPoints: ["src/energy/flows.ts"], bundle: true, format: "esm", write: false });
-const { toWatts, topConsumers, along, spans, forecastBetween, currencySymbols, dotMotion, split, toLitresPerMinute, runningMeter } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
+const { toWatts, topConsumers, along, spans, forecastBetween, currencySymbols, dotMotion, split, toLitresPerMinute, runningMeter, drawing } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
 
 test("powers in watts", () => {
   assert.equal(toWatts(0.474, "kW"), 474);
@@ -113,4 +113,11 @@ test("the meter that is counting, among one per tariff", () => {
   assert.equal(runningMeter([{ id: "hc", at: restart }, { id: "hp", at: restart + 20 }]), undefined);
   assert.equal(runningMeter([{ id: "only", at: restart }]), "only");
   assert.equal(runningMeter([]), undefined);
+});
+
+test("a shed appliance draws above its threshold, unknown without a sensor", () => {
+  assert.equal(drawing(640), true);
+  assert.equal(drawing(8), false);
+  assert.equal(drawing(80, 100), false);
+  assert.equal(drawing(undefined), undefined);
 });
