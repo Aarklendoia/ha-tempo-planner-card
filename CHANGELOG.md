@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v2.1.2...v2.2.0) (2026-12-31)
+
+
+### Features
+
+* open Tempo Planner and show what shed appliances still draw ([#11](https://github.com/Aarklendoia/ha-tempo-planner-card/issues/11)) ([b7e0e38](https://github.com/Aarklendoia/ha-tempo-planner-card/commit/b7e0e38a731eada8794f0ba6203581e0584b152a))
+
 ## [2.1.2](https://github.com/Aarklendoia/ha-tempo-planner-card/compare/v2.1.1...v2.1.2) (2026-12-20)
 
 
