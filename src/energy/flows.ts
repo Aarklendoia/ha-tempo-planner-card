@@ -123,3 +123,8 @@ export function split(solar = 0, grid = 0, battery = 0): Split {
     batteryToHome: Math.max(0, dis - batteryToGrid), batteryToGrid,
   };
 }
+
+/** Whether a shed appliance draws all the same: `above` (W) is where it counts as running. */
+export function drawing(watts: number | undefined, above = 50): boolean | undefined {
+  return watts === undefined ? undefined : watts > above;
+}

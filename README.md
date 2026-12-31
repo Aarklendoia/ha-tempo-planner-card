@@ -20,7 +20,7 @@ and, with [Tempo Planner](https://github.com/Aarklendoia/ha-tempo-planner), the 
 - **How hard the sun works**: with the array's peak power set (`solar.peak`), a ring around the solar circle shows the power's share of it, and its panel rates the production (low, moderate, good, high).
 - **The battery's charge** as a ring, and each pack's charge, health, cycles and temperature in its panel.
 - **Tap a device** for its details in the side panel: battery packs (charge, health, cycles, temperature), the device's settings (numbers, switches, selects), the solar forecast by hour, today's grid energy bought and sold, what the battery stored and gave back today, a water or gas source's volume and price, every consumer of the house.
-- With [**Tempo Planner**](https://github.com/Aarklendoia/ha-tempo-planner): today's and tomorrow's Tempo colours, **tonight's plan** (battery, car, dishwasher) with its live progress against the plan, and **load shedding**.
+- With [**Tempo Planner**](https://github.com/Aarklendoia/ha-tempo-planner): today's and tomorrow's Tempo colours, **tonight's plan** (battery, car, dishwasher) with its live progress against the plan, and **load shedding**, with what each shed appliance still draws. A button opens Tempo Planner's page, which has one back to the card.
 
 ## Configuration
 

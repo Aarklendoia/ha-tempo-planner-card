@@ -9,6 +9,8 @@ export interface HomeAssistant {
   states: Record<string, HassEntity>;
   entities?: Record<string, { entity_id: string; device_id?: string; platform?: string; translation_key?: string; entity_category?: string | null; hidden?: boolean; icon?: string | null }>;
   devices?: Record<string, { id: string; name?: string; name_by_user?: string | null; primary_config_entry?: string | null; via_device_id?: string | null }>;
+  /** The sidebar's panels, by their path. */
+  panels?: Record<string, unknown>;
   themes?: { darkMode?: boolean };
   locale?: { language: string };
   user?: { is_admin?: boolean };
@@ -29,6 +31,12 @@ export const label = (hass: HomeAssistant, e: HassEntity, state = e.state) => ha
 
 export function moreInfo(el: HTMLElement, entityId?: string) {
   if (entityId) el.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+}
+
+/** To another page of Home Assistant, without reloading it. */
+export function navigate(path: string) {
+  history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
 }
 
 export function registerCard(type: string, name: string, description: string) {
